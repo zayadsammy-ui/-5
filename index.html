@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎮 إدارة محل البلايستيشن</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Tahoma,sans-serif;
+}
+
+body{
+    min-height:100vh;
+    color:#fff;
+    overflow-x:hidden;
+    background:#050816;
+}
+
+/* خلفية احترافية متحركة */
+.background{
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    overflow:hidden;
+    background:linear-gradient(
+        135deg,
+        #020617,
+        #071028,
+        #0b1020
+    );
+}
+
+.blob{
+    position:absolute;
+    border-radius:50%;
+    filter:blur(90px);
+    opacity:.7;
+}
+
+.blob1{
+    width:500px;
+    height:500px;
+    background:#00ffff;
+    top:-120px;
+    right:-120px;
+    animation:move1 12s infinite alternate ease-in-out;
+}
+
+.blob2{
+    width:450px;
+    height:450px;
+    background:#7c3aed;
+    bottom:-120px;
+    left:-120px;
+    animation:move2 15s infinite alternate ease-in-out;
+}
+
+.blob3{
+    width:350px;
+    height:350px;
+    background:#00ff88;
+    top:40%;
+    left:40%;
+    animation:move3 10s infinite alternate ease-in-out;
+}
+
+.grid{
+    position:absolute;
+    inset:0;
+    background:
+    linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size:40px 40px;
+    animation:gridMove 12s linear infinite;
+}
+
+@keyframes move1{
+    from{transform:translate(0,0);}
+    to{transform:translate(-180px,120px);}
+}
+
+@keyframes move2{
+    from{transform:translate(0,0);}
+    to{transform:translate(180px,-120px);}
+}
+
+@keyframes move3{
+    from{transform:scale(1);}
+    to{transform:scale(1.5);}
+}
+
+@keyframes gridMove{
+    from{transform:translateY(0);}
+    to{transform:translateY(40px);}
+}
+
+/* المحتوى */
+
+.container{
+    max-width:1200px;
+    margin:auto;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+    color:#00ffff;
+    text-shadow:0 0 20px #00ffff;
+}
+
+.total{
+    text-align:center;
+    font-size:24px;
+    padding:15px;
+    margin-bottom:20px;
+
+    background:rgba(255,255,255,.08);
+    backdrop-filter:blur(10px);
+
+    border-radius:20px;
+    border:1px solid rgba(255,255,255,.1);
+}
+
+.devices{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+    gap:20px;
+}
+
+.card{
+    background:rgba(255,255,255,.08);
+    backdrop-filter:blur(10px);
+
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:20px;
+
+    padding:20px;
+    text-align:center;
+
+    transition:.3s;
+}
+
+.card:hover{
+    transform:translateY(-8px);
+    box-shadow:0 0 25px rgba(0,255,255,.4);
+}
+
+.card.active{
+    box-shadow:
+    0 0 25px #00ffff,
+    0 0 50px #00ffff66;
+}
+
+.card h2{
+    color:#00ffff;
+    margin-bottom:10px;
+}
+
+.time{
+    font-size:30px;
+    font-weight:bold;
+    margin:15px 0;
+}
+
+.money{
+    color:#00ff88;
+    font-size:22px;
+    margin-bottom:15px;
+}
+
+button{
+    border:none;
+    border-radius:12px;
+    padding:10px 18px;
+    color:white;
+    cursor:pointer;
+    font-size:16px;
+    margin:5px;
+}
+
+.start{
+    background:#16a34a;
+}
+
+.stop{
+    background:#dc2626;
+}
+
+.reset{
+    background:#f59e0b;
+    margin-top:15px;
+}
+
+@media(max-width:600px){
+    .time{
+        font-size:24px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="background">
+    <div class="blob blob1"></div>
+    <div class="blob blob2"></div>
+    <div class="blob blob3"></div>
+    <div class="grid"></div>
+</div>
+
+<div class="container">
+
+<h1>🎮 إدارة محل البلايستيشن</h1>
+
+<div class="total">
+إجمالي اليوم: <span id="total">0.00</span> جنيه
+<br><br>
+<button class="reset" onclick="resetIncome()">
+تصفير الإيراد
+</button>
+</div>
+
+<div class="devices" id="devices"></div>
+
+</div>
+
+<script>
+
+const PRICE_PER_HOUR = 30;
+const DEVICE_COUNT = 5;
+
+let totalIncome =
+Number(localStorage.getItem("totalIncome")) || 0;
+
+document.getElementById("total").textContent =
+totalIncome.toFixed(2);
+
+const devicesDiv =
+document.getElementById("devices");
+
+let devices = [];
+
+for(let i=1;i<=DEVICE_COUNT;i++){
+
+    devices.push({
+        running:false,
+        startTime:null
+    });
+
+    devicesDiv.innerHTML += `
+    <div class="card" id="card${i}">
+        <h2>🎮 PS5 - ${i}</h2>
+
+        <div class="time" id="time${i}">
+            00:00:00
+        </div>
+
+        <div class="money" id="money${i}">
+            0.00 جنيه
+        </div>
+
+        <button class="start"
+        onclick="startSession(${i-1})">
+        بدء
+        </button>
+
+        <button class="stop"
+        onclick="stopSession(${i-1})">
+        إنهاء
+        </button>
+    </div>
+    `;
+}
+
+function startSession(index){
+
+    if(devices[index].running) return;
+
+    devices[index].running = true;
+    devices[index].startTime = Date.now();
+
+    document
+    .getElementById(`card${index+1}`)
+    .classList.add("active");
+}
+
+function stopSession(index){
+
+    if(!devices[index].running) return;
+
+    const elapsed =
+    (Date.now()-devices[index].startTime)/1000;
+
+    const money =
+    (elapsed/3600)*PRICE_PER_HOUR;
+
+    totalIncome += money;
+
+    localStorage.setItem(
+        "totalIncome",
+        totalIncome
+    );
+
+    document.getElementById("total")
+    .textContent =
+    totalIncome.toFixed(2);
+
+    devices[index].running = false;
+
+    document
+    .getElementById(`card${index+1}`)
+    .classList.remove("active");
+
+    document
+    .getElementById(`time${index+1}`)
+    .textContent = "00:00:00";
+
+    document
+    .getElementById(`money${index+1}`)
+    .textContent = "0.00 جنيه";
+}
+
+function resetIncome(){
+
+    if(confirm("هل تريد تصفير الإيراد؟")){
+
+        totalIncome = 0;
+
+        localStorage.setItem(
+            "totalIncome",
+            0
+        );
+
+        document
+        .getElementById("total")
+        .textContent = "0.00";
+    }
+}
+
+setInterval(()=>{
+
+for(let i=0;i<devices.length;i++){
+
+    if(devices[i].running){
+
+        let elapsed =
+        Math.floor(
+        (Date.now() -
+        devices[i].startTime)/1000
+        );
+
+        let h =
+        String(
+        Math.floor(elapsed/3600)
+        ).padStart(2,"0");
+
+        let m =
+        String(
+        Math.floor(
+        (elapsed%3600)/60)
+        ).padStart(2,"0");
+
+        let s =
+        String(
+        elapsed%60
+        ).padStart(2,"0");
+
+        document
+        .getElementById(`time${i+1}`)
+        .textContent =
+        `${h}:${m}:${s}`;
+
+        let money =
+        (elapsed/3600)
+        * PRICE_PER_HOUR;
+
+        document
+        .getElementById(`money${i+1}`)
+        .textContent =
+        money.toFixed(2)
+        + " جنيه";
+    }
+}
+
+},1000);
+
+</script>
+
+</body>
+</html>
